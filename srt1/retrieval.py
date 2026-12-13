@@ -123,6 +123,7 @@ class ContextBuilder:
             "established_content": strip(keep(proj["established_content"])),
             "relevant_unresolved": strip(keep(proj["unresolved_items"])),
             "relevant_seeds": strip(keep(proj["seeds"])) if include_seeds else [],
+            "reasoning_traces": strip(keep(proj.get("reasoning_traces", []), always=True))[-4:],
             "recent_significant_changes": proj["recent_significant_changes"][-3:],
         }
         if proj["current_understanding"]:
@@ -137,7 +138,7 @@ class ContextBuilder:
             if isinstance(o, dict):
                 for k, v in o.items():
                     if k in ("text", "was", "excerpt", "current_focus", "current_position", "current_direction",
-                             "focus", "position", "direction", "purpose"):
+                             "focus", "position", "direction", "purpose", "rationale", "next_line_of_thought"):
                         parts.append(str(v))
                     else:
                         walk(v)
@@ -248,7 +249,8 @@ class ContextBuilder:
     def _trim(self, pkg, budget):
         """Drop lowest-relevance non-governing material first. Governing items are never dropped."""
         for key in ("source_excerpts", "snapshot_matches", "historical_matches", "development", "lineage",
-                    "relevant_seeds", "established_content", "relevant_unresolved", "governing_decisions"):
+                    "reasoning_traces", "relevant_seeds", "established_content", "relevant_unresolved",
+                    "governing_decisions"):
             lst = pkg.get(key)
             if not lst:
                 continue
@@ -286,6 +288,16 @@ def render(pkg: dict) -> str:
         for b in pkg.get(k, []):
             extra = "".join(f" (was: {c['was']})" for c in b.get("corrects", []))
             L.append(f"{label}: {b['text']}{extra}")
+    for rt in pkg.get("reasoning_traces", []):
+        detail = rt.get("detail") or {}
+        bits = [rt.get("text", "")]
+        if detail.get("alternatives_rejected"):
+            bits.append("ruled out: " + "; ".join(str(x) for x in detail["alternatives_rejected"]))
+        if detail.get("assumptions"):
+            bits.append("assumed: " + "; ".join(str(x) for x in detail["assumptions"]))
+        if detail.get("next_line_of_thought"):
+            bits.append("next thought: " + str(detail["next_line_of_thought"]))
+        L.append("PRIOR REASONING: " + " | ".join(b for b in bits if b))
     for e in pkg.get("source_excerpts", []):
         L.append(f"SOURCE[{e['source_event_id']}]: {e['excerpt']}")
     for a in pkg.get("ambiguities", []):

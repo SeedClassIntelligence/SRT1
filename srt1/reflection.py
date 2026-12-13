@@ -207,6 +207,20 @@ class RuleProposer:
                 d.create_items.append({"ref": ref(), "item_type": "SEED", "authority_status": "PROVISIONAL",
                                        "confidence": base_conf, "content": c})
                 classes.add("SEED")
+            elif cmd == "REASONING":
+                # Thought-Process Continuity:
+                # REASONING: <rationale> | <alternatives_rejected; ...> | <assumptions; ...> | <next_line_of_thought>
+                c: dict = {"text": text, "rationale": text}
+                if len(extra) >= 1 and extra[0]:
+                    c["alternatives_rejected"] = [a.strip() for a in extra[0].split(";") if a.strip()]
+                if len(extra) >= 2 and extra[1]:
+                    c["assumptions"] = [a.strip() for a in extra[1].split(";") if a.strip()]
+                if len(extra) >= 3 and extra[2]:
+                    c["next_line_of_thought"] = extra[2]
+                d.create_items.append({"ref": ref(), "item_type": "REASONING", "authority_status": auth_default,
+                                       "confidence": base_conf, "content": c})
+                classes.add("CONTINUATION")
+                notes.append("reasoning trace")
             elif cmd in ("CORRECTION", "CORRECT", "SUPERSEDE"):
                 old_phrase, _, new = body.partition("=>")
                 new = new.strip() if new else body
