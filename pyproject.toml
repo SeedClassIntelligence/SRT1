@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "srt1"
+version = "1.0.0"
+description = "SRT1 — Seed Reflection Tool (Canonical V1.0): persistent continuity and reflection intelligence"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Seed Class Intelligence" }]
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["srt1*"]
